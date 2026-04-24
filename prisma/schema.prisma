@@ -1,0 +1,222 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+  INSTRUCTOR
+}
+
+enum ApplicationStatus {
+  PENDING
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum ProgramStatus {
+  ACTIVE
+  UPCOMING
+  COMPLETED
+}
+
+enum PaymentType {
+  TUITION
+  SERVICE_FEE
+}
+
+enum PaymentMethodType {
+  CARD
+  BANK_TRANSFER
+  JAZZ_CASH
+  EASY_PAISA
+}
+
+enum PaymentTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  role          Role      @default(STUDENT)
+  emailVerified Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  student       Student?
+
+  @@map("users")
+}
+
+model Student {
+  id                String            @id @default(uuid())
+  userId            String            @unique
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName         String
+  lastName          String
+  dateOfBirth       DateTime?
+  gender            String?
+  phone             String?
+  nationality       String?
+  religion          String?
+  cnicNumber        String?
+  postalAddress     String?
+  streetOrArea      String?
+  city              String?
+  country           String?
+  profileImage      String?
+  businessName      String?
+  businessIdea      String?
+  currentOccupation String?
+  experienceYears   Int               @default(0)
+  cohortId          String?
+  cohort            Cohort?           @relation(fields: [cohortId], references: [id])
+  applicationStatus ApplicationStatus @default(PENDING)
+  paymentStatus     PaymentStatus     @default(UNPAID)
+  enrollmentDate    DateTime?
+  completionDate    DateTime?
+  businessMetrics   Json?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  guardian          Guardian?
+  academicInfo      AcademicInfo?
+  applications      Application[]
+  payments          Payment[]
+  businessLogs      BusinessLog[]
+
+  @@map("students")
+}
+
+model Guardian {
+  id           String   @id @default(uuid())
+  studentId    String   @unique
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  relationship String
+  phone        String
+  email        String?
+  address      String?
+  createdAt    DateTime @default(now())
+
+  @@map("guardians")
+}
+
+model AcademicInfo {
+  id                    String   @id @default(uuid())
+  studentId             String   @unique
+  student               Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  previousQualification String
+  institution           String
+  graduationYear        Int?
+  gpa                   Float?
+  field                 String?
+  createdAt             DateTime @default(now())
+
+  @@map("academic_info")
+}
+
+model Cohort {
+  id           String    @id @default(uuid())
+  name         String
+  startDate    DateTime
+  endDate      DateTime
+  studentCount Int       @default(0)
+  description  String?
+  image        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  students     Student[]
+  programs     Program[]
+
+  @@map("cohorts")
+}
+
+model Program {
+  id                    String        @id @default(uuid())
+  name                  String
+  description           String
+  duration              Int           @default(12)
+  startDate             DateTime
+  endDate               DateTime
+  fee                   Float         @default(125000)
+  serviceFeesPercentage Float         @default(15)
+  maxStudents           Int           @default(60)
+  currentStudents       Int           @default(0)
+  status                ProgramStatus @default(UPCOMING)
+  curriculum            Json?
+  image                 String?
+  cohortId              String?
+  cohort                Cohort?       @relation(fields: [cohortId], references: [id])
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  applications          Application[]
+
+  @@map("programs")
+}
+
+model Application {
+  id              String            @id @default(uuid())
+  studentId       String
+  student         Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  programId       String
+  program         Program           @relation(fields: [programId], references: [id])
+  status          ApplicationStatus @default(SUBMITTED)
+  submittedDate   DateTime          @default(now())
+  reviewedDate    DateTime?
+  rejectionReason String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("applications")
+}
+
+model Payment {
+  id            String                   @id @default(uuid())
+  studentId     String
+  student       Student                  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  amount        Float
+  amountPaid    Float                    @default(0)
+  paymentType   PaymentType              @default(TUITION)
+  status        PaymentTransactionStatus @default(PENDING)
+  paymentMethod PaymentMethodType        @default(CARD)
+  transactionId String?
+  paymentDate   DateTime?
+  dueDate       DateTime?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@map("payments")
+}
+
+model BusinessLog {
+  id         String   @id @default(uuid())
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  month      Int
+  revenue    Float    @default(0)
+  customers  Int      @default(0)
+  milestones String?
+  challenges String?
+  nextSteps  String?
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@map("business_logs")
+}
